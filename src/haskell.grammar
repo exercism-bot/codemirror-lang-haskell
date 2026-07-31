@@ -1,0 +1,507 @@
+// Haskell grammar for the Lezer parser system.
+//
+// Written against Haskell 2010 and the extensions GHC 9 turns on for ordinary
+// code, which is what the files people actually write are made of.
+//
+// Haskell is written without punctuation. A `where`, a `do`, a `let` or an `of`
+// opens a block, the block ends where the indentation says it ends, and almost
+// no source writes the braces and semicolons the report says are there. The
+// report calls that the layout algorithm and defines the language in terms of
+// the program you get after applying it. This grammar does the same: it asks
+// for `blockOpen`, `blockSep` and `blockEnd` wherever the report writes `{`,
+// `;` and `}`, and `tokens.ts` decides where those stand.
+//
+// Seven things about Haskell cannot be written down as a grammar, and they are
+// the whole of `tokens.ts`.
+//
+// **Indentation opens and closes blocks.** A block opens at the column of the
+// first token after `where`, `do`, `let` or `of` and closes at the first token
+// to the left of it. A token at exactly that column separates one item from the
+// next. That is a rule about columns, which no token rule can see.
+//
+// **A block also closes where the parser would fail.** `let x = 1 in x` keeps
+// the `in` on one line, and the block has to end in front of it although
+// nothing is indented differently. The report says the block closes wherever
+// the parser would otherwise fail, and the tokenizer asks the parser that
+// question directly.
+//
+// **A block that opens too far left is empty.** A `where` with nothing under
+// it, followed by a declaration at the left margin, opens a block and closes it
+// where it opened, which is what keeps the declaration below a declaration.
+//
+// **Block comments nest.** `{- {- -} -}` is one comment, which no regular token
+// can count. `{-# ... #-}` is a pragma rather than a comment, and Haddock's
+// `-- |` and `{-| ... -}` are documentation rather than either.
+//
+// **A name may carry its module.** `Data.Map.insert` is one name in three
+// parts, and the dots in it are not the composition operator. The tokenizer
+// reads the module part off the front and hands it over as its own token, so a
+// highlighter can colour it as the namespace it is.
+//
+// **Whitespace says what `!` and `~` mean.** `m ! k` looks something up and
+// `f !x = ...` takes a strict argument, and the difference between the operator
+// and the mark on the pattern is the space around it. GHC decides it that way
+// as well.
+//
+// **A line may belong to the C preprocessor.** `#if` and its family are not
+// Haskell, and several libraries still run their sources through it. They are
+// skipped here the way comments are.
+//
+// **A name being declared looks like any other name.** `f x = x` declares `f`
+// and mentions `x`, `xs !! n = ...` declares the operator and mentions both
+// names around it. Which one is being declared is decided by what stands after
+// it, and the tokenizer looks one token ahead to decide, exactly as it does for
+// Odin.
+//
+// Two decisions about the tree are worth saying out loud.
+//
+// Patterns are expressions. Haskell writes them with the same syntax, and the
+// difference between `Just x` in `case` and `Just x` in an argument is which
+// side of the equals sign it stands on. A parser that reads them as one thing
+// accepts a few programs GHC rejects and refuses none that it accepts, which is
+// the trade every highlighting grammar makes.
+//
+// Types are their own small grammar. That is the opposite decision, and it is
+// made for the highlighter: a name in a type is a type name, and the only way
+// to say so is for the tree to know that it is in a type. Types are read as a
+// flat run of elements rather than as a tree of arrows, because nothing that
+// reads this tree cares how `a -> b -> c` associates.
+
+@precedence { multiway @left, annotate @left }
+
+@top Module { ModuleHeader? block<declaration> }
+
+@skip { whitespace | LineComment | BlockComment | DocComment | Pragma | Directive }
+
+// ── Blocks ────────────────────────────────────────────────────────────────────
+
+// The braces and semicolons the report inserts. `blockOpen`, `blockSep` and
+// `blockEnd` carry no text: they stand where the indentation put them.
+// `braceOpen` and `braceEnd` are the ones somebody wrote by hand.
+blockStart { blockOpen | braceOpen }
+
+blockFinish { blockEnd | braceEnd }
+
+block<content> { blockStart (content ((blockSep | ";") content)*)? ";"* blockFinish }
+
+// ── The module ────────────────────────────────────────────────────────────────
+
+ModuleHeader { kw<"module"> ModuleName ExportList? kw<"where"> }
+
+ModuleName { Qualifier? conid }
+
+ExportList { "(" (exportItem ("," exportItem)*)? ","? ")" }
+
+exportItem { ModuleExport | ExportItem }
+
+ModuleExport { kw<"module"> ModuleName }
+
+ExportItem { (kw<"type"> | soft<"pattern">)? name SubordinateList? }
+
+SubordinateList { "(" (subordinate ("," subordinate)*)? ")" }
+
+subordinate { op<".."> | name }
+
+name { Variable | Constructor | ParenOperator }
+
+// ── Declarations ──────────────────────────────────────────────────────────────
+
+declaration {
+  ImportDeclaration |
+  DefaultDeclaration |
+  FixityDeclaration |
+  TypeSynonym |
+  DataDeclaration |
+  NewtypeDeclaration |
+  ClassDeclaration |
+  InstanceDeclaration |
+  StandaloneDeriving |
+  PatternSynonym |
+  SpliceDeclaration |
+  ForeignDeclaration |
+  TypeSignature |
+  Bind
+}
+
+ImportDeclaration {
+  kw<"import"> soft<"qualified">? ModuleName (soft<"as"> ModuleName)?
+  soft<"hiding">? ImportList?
+}
+
+ImportList { "(" (exportItem ("," exportItem)*)? ","? ")" }
+
+FixityDeclaration {
+  (kw<"infixl"> | kw<"infixr"> | kw<"infix">) Number? operator ("," operator)*
+}
+
+TypeSynonym {
+  kw<"type"> (soft<"family"> | kw<"instance">)? Type (op<"="> Type)?
+  FunctionalDependencies? WhereBlock?
+}
+
+DataDeclaration {
+  kw<"data"> (soft<"family"> | kw<"instance">)? Type
+  (constructors | kw<"where"> block<GadtSignature>)? DerivingClause*
+}
+
+NewtypeDeclaration {
+  kw<"newtype"> kw<"instance">? Type constructors? DerivingClause*
+}
+
+constructors { op<"="> ConstructorDeclaration (op<"|"> ConstructorDeclaration)* }
+
+ConstructorDeclaration { Type }
+
+DerivingClause {
+  kw<"deriving"> (soft<"stock"> | soft<"anyclass"> | kw<"newtype">)?
+  Type? (soft<"via"> Type)?
+}
+
+ClassDeclaration { kw<"class"> Type FunctionalDependencies? WhereBlock? }
+
+FunctionalDependencies { op<"|"> Type ("," Type)* }
+
+InstanceDeclaration { kw<"instance"> Type WhereBlock? }
+
+StandaloneDeriving {
+  kw<"deriving"> (soft<"stock"> | soft<"anyclass"> | kw<"newtype"> | soft<"via"> Type)?
+  kw<"instance"> Type
+}
+
+PatternSynonym {
+  soft<"pattern">
+  (expressionInner ((op<"="> | op<"<-">) expression WhereBlock? | cop<"::"> Type))
+}
+
+ForeignDeclaration {
+  kw<"foreign"> (kw<"import"> | soft<"export">) (Variable | String)* cop<"::"> Type
+}
+
+DefaultDeclaration { kw<"default"> (DefaultSignature | ParenType) }
+
+DefaultSignature[@name=TypeSignature] { DeclName cop<"::"> Type }
+
+TypeSignature { signatureName ("," signatureName)* cop<"::"> Type }
+
+signatureName { DeclName | ParenExpression }
+
+// A GADT block writes its constructors as signatures, which is the one place a
+// constructor name stands where a declaration's name usually does.
+GadtSignature { gadtName ("," gadtName)* cop<"::"> Type }
+
+gadtName { DeclName | Constructor | ParenExpression }
+
+Bind { (DeclName atom* | expressionInner) rhs }
+
+// A declaration that is only an expression is Template Haskell running at
+// compile time, which is what `makeLenses ''Point` is.
+SpliceDeclaration { DeclName atom+ | expressionInner }
+
+rhs { equation<op<"=">> }
+
+WhereBlock { kw<"where"> block<declaration> }
+
+equation<arrow> {
+  arrow expression WhereBlock? |
+  GuardedEquation<arrow>+ WhereBlock?
+}
+
+GuardedEquation<arrow> { op<"|"> guard ("," guard)* arrow expression }
+
+// The guards of a multi-way `if` reach as far as they can, the way the
+// alternatives of a `case` do.
+MultiWayGuard[@name=GuardedEquation] {
+  !multiway op<"|"> guard ("," guard)* op<"->"> expression
+}
+
+guard { LetStatement | expressionInner (op<"<-"> expression)? }
+
+// ── Expressions ───────────────────────────────────────────────────────────────
+
+expression { Annotated | expressionInner }
+
+Annotated { expressionInner !annotate cop<"::"> Type }
+
+expressionInner { operand | OperatorExpression | blockExpression }
+
+// Haskell resolves fixity after parsing, with declarations the parser may never
+// have read, so an operator chain is a flat run of operands and operators here
+// as well. A run that begins or ends on an operator is a section, or a negation,
+// or `(+)` on its own, and all three are the same shape.
+//
+// A lambda, a `let`, an `if`, a `case` and a `do` reach as far to the right as
+// they can, which is why they stand at the end of a chain and nowhere else in
+// it. Written anywhere else they need brackets, and inside the brackets they
+// are at the end of a chain again.
+OperatorExpression { (chainOperand | delimitedBlock)? chainTail }
+
+// A `do` and a `case` end on a block, and the block says where they end, so a
+// chain may go on after one. A lambda, a `let` and an `if` end wherever the
+// expression they are reading ends, which is the end of the chain as well.
+chainTail {
+  operator (openEnded | delimitedBlock chainTail? | chainOperand chainTail? | chainTail)?
+}
+
+operand { atom | ApplyExpression }
+
+// The operands inside a chain are the ones nothing reaches past. An
+// application that ends on a `do` or a lambda ends the expression it stands
+// in, so it is written down as its own rule rather than as an operand.
+chainOperand { atom | Application }
+
+ApplyExpression { atom (atom+ blockExpression? | blockExpression) }
+
+Application[@name=ApplyExpression] { atom atom+ }
+
+blockExpression { openEnded | delimitedBlock }
+
+openEnded { LambdaExpression | LetExpression | IfExpression | ProcExpression }
+
+delimitedBlock { CaseExpression | DoExpression }
+
+atom { atomBase | AsPattern }
+
+atomBase { atomPlain | StrictPattern }
+
+atomPlain {
+  Variable |
+  Constructor |
+  wildcard |
+  Number |
+  String |
+  Char |
+  NameQuote |
+  QuoteExpression |
+  ParenExpression |
+  ListExpression |
+  RecordExpression
+}
+
+RecordExpression { atomPlain RecordBraces }
+
+// `!x` and `~x` mark a pattern strict or lazy, and `p@q` names the whole of
+// what `q` matches. All three are written with characters that spell operators
+// as well, and only the whitespace around them says which is meant.
+StrictPattern { strictPrefix atomPlain }
+
+AsPattern { atomBase op<"@"> atom }
+
+RecordBraces { "{" (FieldBind ("," FieldBind)*)? op<"..">? "}" }
+
+FieldBind { Variable (op<"="> expression)? }
+
+NameQuote { ("''" | "'") (Variable | Constructor | ParenExpression | ListExpression) }
+
+// Template Haskell's untyped quotation. The typed and the lettered forms are
+// left out: `[t|` and `[e|` cannot be told from a list comprehension over a
+// variable named `t` or `e` without knowing which extensions are on.
+QuoteExpression { "[|" expression? "|]" }
+
+ParenExpression { "(" tupleItems? ")" }
+
+// A tuple may leave its sections empty, `(,)` is the constructor of a pair, and
+// `(f -> Just x)` is a pattern that runs `f` before matching what comes back.
+tupleItems { tupleItem ("," tupleItem?)* | ("," tupleItem?)+ }
+
+tupleItem { expression (op<"->"> expression)? }
+
+ParenOperator { "(" operator ")" }
+
+ListExpression { "[" listContent? "]" }
+
+listContent {
+  expression ("," expression)* |
+  expression ("," expression)? op<".."> expression? |
+  expression op<"|"> qualifier ("," qualifier)*
+}
+
+qualifier { LetStatement | expression (op<"<-"> expression)? }
+
+LambdaExpression {
+  op<"\\"> (atom+ op<"->"> expression | kw<"case"> block<CaseAlternative>)
+}
+
+LetExpression { kw<"let"> block<declaration> kw<"in"> expression }
+
+// An arrow, from the extension nobody turns on and two files in every corpus
+// use anyway.
+ProcExpression { soft<"proc"> atom+ op<"->"> expression }
+
+LetStatement { kw<"let"> block<declaration> }
+
+IfExpression {
+  kw<"if">
+  (expression blockSep? kw<"then"> expression blockSep? kw<"else"> expression |
+   MultiWayGuard+)
+}
+
+CaseExpression { kw<"case"> expression kw<"of"> block<CaseAlternative> }
+
+CaseAlternative { expressionInner equation<op<"->">> }
+
+DoExpression { (kw<"do"> | soft<"mdo">) block<statement> }
+
+statement { LetStatement | BindStatement | expression }
+
+BindStatement { expression op<"<-"> expression }
+
+operator { Operator | ConstructorOperator | BacktickOperator }
+
+BacktickOperator { "`" (Qualifier? (varid | conid)) "`" }
+
+Variable { Qualifier? varid }
+
+Constructor { Qualifier? conid }
+
+Operator { OperatorQualifier? varsym }
+
+ConstructorOperator { OperatorQualifier? consym }
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+// A type is a run of elements. Nothing that reads this tree needs to know how
+// the arrows associate, and a flat run is what makes contexts, foralls, kind
+// signatures and every operator anybody has ever written into a type parse
+// without a rule of their own.
+Type { typeElement+ }
+
+typeElement {
+  TypeConstructor |
+  TypeVariable |
+  typeOperator |
+  kw<"forall"> |
+  "'" |
+  strictPrefix |
+  wildcard |
+  op<"@"> |
+  !annotate op<"->"> |
+  !annotate op<"=>"> |
+  !annotate cop<"::"> |
+  Number |
+  String |
+  ParenType |
+  ListType |
+  RecordFields
+}
+
+typeOperator { TypeOperator | TypeConstructorOperator | BacktickOperator }
+
+ParenType { "(" (Type ("," Type)* | ","+)? ")" }
+
+ListType { "[" (Type ("," Type)*)? "]" }
+
+RecordFields { "{" (FieldDeclaration ("," FieldDeclaration)*)? "}" }
+
+FieldDeclaration { fieldName ("," fieldName)* cop<"::"> Type }
+
+fieldName { DeclName | Variable }
+
+TypeConstructor { Qualifier? conid }
+
+TypeVariable { Qualifier? varid }
+
+TypeOperator { OperatorQualifier? varsym }
+
+TypeConstructorOperator { OperatorQualifier? consym }
+
+// ── Tokens ────────────────────────────────────────────────────────────────────
+
+kw<term> { @specialize[@name={term}]<varid, term> }
+
+soft<term> { @extend[@name={term}]<varid, term> }
+
+op<term> { @specialize[@name={term}]<varsym, term> }
+
+cop<term> { @specialize[@name={term}]<consym, term> }
+
+wildcard { @specialize[@name=Wildcard]<varid, "_"> }
+
+@external tokens comments from "./tokens" {
+  LineComment,
+  BlockComment,
+  DocComment,
+  Pragma,
+  Directive
+}
+
+@external tokens layout from "./tokens" {
+  blockOpen,
+  blockEnd,
+  blockSep,
+  braceOpen,
+  braceEnd
+}
+
+@external tokens qualifiers from "./tokens" { Qualifier, OperatorQualifier }
+
+@external tokens declNames from "./tokens" { DeclName }
+
+@external tokens patternMarks from "./tokens" { strictPrefix }
+
+@context trackLayout from "./tokens"
+
+@tokens {
+  whitespace { $[ \t\r\n\f\u{b}]+ }
+
+  // Everything above Latin-1 that is not one of the arrows and mathematical
+  // operators GHC's unicode syntax uses is a letter, which is close enough to
+  // Haskell's own rule to read the identifiers people write.
+  letter { $[a-zA-Z] | $[\u{a1}-\u{2014}] | $[\u{2460}-\u{10ffff}] }
+
+  lower { $[a-z_] | $[\u{a1}-\u{2014}] | $[\u{2460}-\u{10ffff}] }
+
+  upper { $[A-Z] }
+
+  digit { $[0-9] }
+
+  identifierChar { letter | digit | "_" | "'" }
+
+  // The trailing `#` is MagicHash, which is how the names in `GHC.Exts` are
+  // spelled.
+  varid[@export] { lower identifierChar* "#"? "#"? }
+
+  conid[@export] { upper identifierChar* "#"? "#"? }
+
+  symbol { $[!#$%&*+./<=>?@\\^|\-~] | $[\u{2190}-\u{22ff}] }
+
+  varsym[@export] { symbol (symbol | ":")* }
+
+  consym[@export] { ":" (symbol | ":")* }
+
+  decimal { digit (digit | "_")* }
+
+  Number {
+    "0" $[xX] $[0-9a-fA-F_]+ ("." $[0-9a-fA-F_]+)? ($[pP] $[+\-]? decimal)? |
+    "0" $[oO] $[0-7_]+ |
+    "0" $[bB] $[01_]+ |
+    decimal ("." decimal)? ($[eE] $[+\-]? decimal)?
+  }
+
+  escape { "\\" ![\n] }
+
+  // A string gap is a backslash, a run of whitespace and a backslash, and it is
+  // the one thing in a string literal that may cross a line.
+  gap { "\\" $[ \t\r\n]+ "\\" }
+
+  charEscape { "\\" ("'" | ![\n'] ![\n']*) }
+
+  Char { "'" (![\\'\n] | charEscape) "'" "#"? }
+
+  String[isolate] { '"' (![\\"\n] | escape | gap)* '"'? "#"? }
+
+  "(" ")"[@export=closeParen]
+  "[" "]"[@export=closeBracket]
+  "{" "}"[@export=closeBrace]
+  ","[@export=comma]
+  "`"
+  ";"[@export=semicolon]
+
+  "'" "''" "[|" "|]"[@export=quoteEnd]
+
+  @precedence { Char, "''", "'" }
+
+  // `|]` closes a quotation, and no operator is spelled with a bracket in it.
+  @precedence { "|]", varsym }
+}
+
+@detectDelim

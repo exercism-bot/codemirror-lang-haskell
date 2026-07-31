@@ -1,0 +1,48 @@
+# An operator chain is flat, because fixity is resolved after parsing
+
+value = a + b * c
+
+==>
+
+Module(Bind(DeclName,"=",OperatorExpression(Variable,Operator,Variable,Operator,Variable)))
+
+# A section is a chain that begins or ends on its operator
+
+halves = map (/ 2) . filter (> 0)
+
+==>
+
+Module(Bind(DeclName,"=",OperatorExpression(ApplyExpression(Variable,ParenExpression("(",OperatorExpression(Operator,Number),")")),Operator,ApplyExpression(Variable,ParenExpression("(",OperatorExpression(Operator,Number),")")))))
+
+# A lambda, a `let` and an `if` reach as far right as they can
+
+pick = \x -> if x then let y = 1 in y else 0
+
+==>
+
+Module(Bind(DeclName,"=",LambdaExpression("\\",Variable,"->",IfExpression(if,Variable,then,LetExpression(let,Bind(DeclName,"=",Number),in,Variable),else,Number))))
+
+# A list holds a range, a comprehension, or its elements
+
+triples = [x | x <- [1 .. 10], x `mod` 3 == 0]
+
+==>
+
+Module(Bind(DeclName,"=",ListExpression("[",Variable,"|",Variable,"<-",ListExpression("[",Number,"..",Number,"]"),",",OperatorExpression(Variable,BacktickOperator("`","`"),Number,Operator,Number),"]")))
+
+# A name may carry the module it is read out of
+
+lookupIt = M.lookup 1 Data.Map.empty
+
+==>
+
+Module(Bind(DeclName,"=",ApplyExpression(Variable(Qualifier),Number,Variable(Qualifier))))
+
+# A pattern marks what is strict, lazy or named
+
+step !acc x@(a, b) = acc + a + b
+
+==>
+
+Module(Bind(DeclName,StrictPattern(Variable),AsPattern(Variable,"@",ParenExpression("(",Variable,",",Variable,")")),"=",OperatorExpression(Variable,Operator,Variable,Operator,Variable)))
+

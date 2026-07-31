@@ -1,0 +1,63 @@
+# Indentation opens a block and closes it
+
+main = do
+  putStrLn "one"
+  putStrLn "two"
+
+other = 1
+
+==>
+
+Module(Bind(DeclName,"=",DoExpression(do,ApplyExpression(Variable,String),ApplyExpression(Variable,String))),Bind(DeclName,"=",Number))
+
+# A block closes in front of the token that would fail
+
+total = let a = 1 in a + 2
+
+==>
+
+Module(Bind(DeclName,"=",LetExpression(let,Bind(DeclName,"=",Number),in,OperatorExpression(Variable,Operator,Number))))
+
+# Braces and semicolons say the same thing where they are written
+
+main = do { putStrLn "one"; putStrLn "two" }
+
+==>
+
+Module(Bind(DeclName,"=",DoExpression(do,ApplyExpression(Variable,String),";",ApplyExpression(Variable,String))))
+
+# A `where` under the alternatives of a `case` belongs to the declaration
+
+describe x = case x of
+  Nothing -> none
+  Just n -> some n
+  where none = "none"
+
+==>
+
+Module(Bind(DeclName,Variable,"=",CaseExpression(case,Variable,of,CaseAlternative(Constructor,"->",Variable),CaseAlternative(ApplyExpression(Constructor,Variable),"->",ApplyExpression(Variable,Variable))),WhereBlock(where,Bind(DeclName,"=",String))))
+
+# A block that opens no further right than the one around it is empty
+
+f = 1
+  where
+g = 2
+
+==>
+
+Module(Bind(DeclName,"=",Number,WhereBlock(where)),Bind(DeclName,"=",Number))
+
+# Blocks nest as deeply as the indentation does
+
+run = do
+  case x of
+    A -> do
+      one
+      two
+    B -> three
+  after
+
+==>
+
+Module(Bind(DeclName,"=",DoExpression(do,CaseExpression(case,Variable,of,CaseAlternative(Constructor,"->",DoExpression(do,Variable,Variable)),CaseAlternative(Constructor,"->",Variable)),Variable)))
+

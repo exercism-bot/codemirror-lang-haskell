@@ -1,0 +1,60 @@
+# A signature and an equation declare the same name
+
+area :: Shape -> Double
+area (Circle r) = pi * r * r
+
+==>
+
+Module(TypeSignature(DeclName,"::",Type(TypeConstructor,"->",TypeConstructor)),Bind(DeclName,ParenExpression("(",ApplyExpression(Constructor,Variable),")"),"=",OperatorExpression(Variable,Operator,Variable,Operator,Variable)))
+
+# A module says what it exports and what it takes
+
+module Sample (Shape(..), area) where
+
+import qualified Data.Map as M
+
+==>
+
+Module(ModuleHeader(module,ModuleName,ExportList("(",ExportItem(Constructor,SubordinateList("(","..",")")),",",ExportItem(Variable),")"),where),ImportDeclaration(import,qualified,ModuleName(Qualifier),as,ModuleName))
+
+# Data declarations name their constructors and their fields
+
+data Shape
+  = Circle Double
+  | Rect { width :: Double, height :: Double }
+  deriving (Show, Eq)
+
+==>
+
+Module(DataDeclaration(data,Type(TypeConstructor),"=",ConstructorDeclaration(Type(TypeConstructor,TypeConstructor)),"|",ConstructorDeclaration(Type(TypeConstructor,RecordFields("{",FieldDeclaration(DeclName,"::",Type(TypeConstructor)),",",FieldDeclaration(DeclName,"::",Type(TypeConstructor)),"}"))),DerivingClause(deriving,Type(ParenType("(",Type(TypeConstructor),",",Type(TypeConstructor),")")))))
+
+# A class and an instance carry a block of declarations
+
+class Container f where
+  empty :: f a
+
+instance Container [] where
+  empty = []
+
+==>
+
+Module(ClassDeclaration(class,Type(TypeConstructor,TypeVariable),WhereBlock(where,TypeSignature(DeclName,"::",Type(TypeVariable,TypeVariable)))),InstanceDeclaration(instance,Type(TypeConstructor,ListType("[","]")),WhereBlock(where,Bind(DeclName,"=",ListExpression("[","]")))))
+
+# An operator is declared by writing it between its arguments
+
+xs !! n = index xs n
+
+==>
+
+Module(Bind(OperatorExpression(Variable,Operator,Variable),"=",ApplyExpression(Variable,Variable,Variable)))
+
+# Guards stand between the name and the body
+
+classify n
+  | n < 0 = "negative"
+  | otherwise = "positive"
+
+==>
+
+Module(Bind(DeclName,Variable,GuardedEquation("|",OperatorExpression(Variable,Operator,Number),"=",String),GuardedEquation("|",Variable,"=",String)))
+
