@@ -64,7 +64,7 @@ extensions are on, and are described below. The other two are a `let` binding
 with a type signature written into it.
 
 The corpus does not ship with this package. It belongs to the projects above and
-carries their licences, so `test/corpus.ts` takes the path to your own copy of
+carries their licences, so `npm run corpus` takes the path to your own copy of
 it.
 
 ## What a tokenizer has to settle
