@@ -28,8 +28,8 @@
     "build-debug": "lezer-generator src/haskell.grammar --names -o src/parser.js && cm-buildhelper src/haskell.ts",
     "prepare": "npm run build",
     "test": "npm run build && node --test \"test/*.test.ts\"",
-    "corpus": "npm run build && node ../lezer-survey/src/cli.ts measure --group parent",
-    "gaps": "npm run build && node ../lezer-survey/src/cli.ts gaps --group parent"
+    "corpus": "npm run build && node ../lezer-survey/src/cli.ts measure --group top",
+    "gaps": "npm run build && node ../lezer-survey/src/cli.ts gaps --group top"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.0.0",

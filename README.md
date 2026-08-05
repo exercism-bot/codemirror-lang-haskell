@@ -44,7 +44,7 @@ type families, functional dependencies, pattern synonyms, view patterns, tuple
 sections, `MagicHash`, the arrow `proc` notation, and the Template Haskell
 quotations and splices that fit in `[| |]`, `''Name` and `$( )`.
 
-Measured against 832 files of Haskell that somebody else wrote, 98.56% parse
+Measured against 821 files of Haskell that somebody else wrote, 98.54% parse
 with no error node:
 
 | | files | clean |
@@ -53,9 +53,9 @@ with no error node:
 | [lens](https://github.com/ekmett/lens) | 117 | 99.15% |
 | [text](https://github.com/haskell/text) | 106 | 99.06% |
 | [pandoc](https://github.com/jgm/pandoc) | 366 | 98.91% |
-| [aeson](https://github.com/haskell/aeson) | 137 | 97.81% |
+| [aeson](https://github.com/haskell/aeson) | 126 | 97.62% |
 | [containers](https://github.com/haskell/containers) | 76 | 96.05% |
-| | **832** | **98.56%** |
+| | **821** | **98.54%** |
 
 Five of the twelve files that are left are conditional on the C preprocessor,
 which hands GHC one of two branches and hands a parser both. Five use a
