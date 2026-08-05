@@ -1,3 +1,8 @@
+## 0.1.1 (2026-08-06)
+
+The repository link, which npm renders as a link and a browser cannot follow
+with `git+` in front of it.
+
 ## 0.1.0 (2026-07-31)
 
 ### First release

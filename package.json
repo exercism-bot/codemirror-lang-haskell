@@ -1,6 +1,6 @@
 {
   "name": "@codincod/codemirror-lang-haskell",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Haskell language support for the CodeMirror code editor",
   "keywords": [
     "editor",
@@ -47,6 +47,6 @@
   "homepage": "https://codincod.com/",
   "repository": {
     "type": "git",
-    "url": "git+https://codeberg.org/reeven/codemirror-lang-haskell.git"
+    "url": "https://codeberg.org/reeven/codemirror-lang-haskell"
   }
 }
