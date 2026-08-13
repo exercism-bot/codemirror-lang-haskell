@@ -173,9 +173,11 @@ StandaloneDeriving {
   kw<"instance"> Type
 }
 
+// One signature names as many synonyms as a type signature does, and the
+// bodies are written one at a time.
 PatternSynonym {
-  soft<"pattern">
-  (expressionInner ((op<"="> | op<"<-">) expression WhereBlock? | cop<"::"> Type))
+  soft<"pattern"> expressionInner ("," expressionInner)* cop<"::"> Type |
+  soft<"pattern"> expressionInner (op<"="> | op<"<-">) expression WhereBlock?
 }
 
 ForeignDeclaration {

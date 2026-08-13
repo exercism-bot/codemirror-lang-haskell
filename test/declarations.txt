@@ -75,3 +75,11 @@ import qualified "zip-archive" Codec.Archive.Zip as Zip
 ==>
 
 Module(ImportDeclaration(import,qualified,String,ModuleName(Qualifier),as,ModuleName))
+
+# One pattern signature names as many synonyms as it likes
+
+pattern FLASK_UNKNOWN, GEM_UNKNOWN :: GroupName ItemKind
+
+==>
+
+Module(PatternSynonym(pattern,Constructor,",",Constructor,"::",Type(TypeConstructor,TypeConstructor)))
