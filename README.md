@@ -41,30 +41,32 @@ main = do
 Haskell 2010, and the extensions GHC 9 turns on for ordinary code: bang
 patterns, lambda case, multi-way if, GADTs, standalone and strategy deriving,
 type families, functional dependencies, pattern synonyms, view patterns, tuple
-sections, `MagicHash`, the arrow `proc` notation, and the Template Haskell
-quotations and splices that fit in `[| |]`, `''Name` and `$( )`.
+sections, `BlockArguments`, `ImportQualifiedPost`, `MagicHash`, `PackageImports`,
+`RecordWildCards`, `UnicodeSyntax`, the arrow `proc` notation, quasi quotes, and
+the Template Haskell quotations and splices written `[| |]`, `[e| |]`, `[p| |]`,
+`[t| |]`, `[d| |]`, `[|| ||]`, `''Name` and `$( )`.
 
-Measured against 821 files of Haskell that somebody else wrote, 98.54% parse
-with no error node:
+Measured against 51365 files of Haskell that somebody else wrote, drawn from
+297 projects and from Hackage, 97.49% parse with no error node. The largest
+groups in it:
 
 | | files | clean |
 | --- | --- | --- |
-| [xmonad](https://github.com/xmonad/xmonad) | 30 | 100.00% |
-| [lens](https://github.com/ekmett/lens) | 117 | 99.15% |
-| [text](https://github.com/haskell/text) | 106 | 99.06% |
-| [pandoc](https://github.com/jgm/pandoc) | 366 | 98.91% |
-| [aeson](https://github.com/haskell/aeson) | 126 | 97.62% |
-| [containers](https://github.com/haskell/containers) | 76 | 96.05% |
-| | **821** | **98.54%** |
+| [amazonka](https://github.com/brendanhay/amazonka) | 498 | 100.00% |
+| [wire-server](https://github.com/wireapp/wire-server) | 486 | 99.79% |
+| [plutus](https://github.com/IntersectMBO/plutus) | 491 | 98.37% |
+| Hackage releases | 15481 | 97.85% |
+| [clash-compiler](https://github.com/clash-lang/clash-compiler) | 467 | 97.22% |
+| [haskell-language-server](https://github.com/haskell/haskell-language-server) | 449 | 96.88% |
+| [ghc](https://gitlab.haskell.org/ghc/ghc) | 495 | 93.94% |
+| | **51365** | **97.49%** |
 
-Five of the twelve files that are left are conditional on the C preprocessor,
-which hands GHC one of two branches and hands a parser both. Five use a
-quotation that cannot be told apart from ordinary Haskell without knowing which
-extensions are on, and are described below. The other two are a `let` binding
-with a type signature written into it.
+The first release was measured against six libraries, and against a 12000-file
+sample of this corpus it read 81.41%. Reading those failures is what the 0.2.0
+changelog entry is.
 
-The corpus does not ship with this package. It belongs to the projects above and
-carries their licences, so `npm run corpus` takes the path to your own copy of
+The corpus does not ship with this package. It belongs to the projects in it and
+carries their licences, so `npm run measure` takes the path to your own copy of
 it.
 
 ## What a tokenizer has to settle
@@ -109,6 +111,13 @@ rule each rather than three. Which of the three follows is decided there as
 well: `f M.x` applies a function and `f M.+ y` does not, and one token of
 lookahead is not enough to tell them apart afterwards.
 
+**A bracket and a bar open a quotation or a comprehension.** `[t| Int64 |]` is
+Template Haskell and `[t|t<-ts]` is a list comprehension, and which is meant
+depends on whether `TemplateHaskell` is on, which is written in a pragma or in
+the file that builds the package. The bracket that closes the run says it
+instead: a quotation ends on `|]` and a comprehension on `]`, so the tokenizer
+reads ahead, counting the brackets it passes, and sees which comes first.
+
 **Whitespace says what `!` and `~` mean.** `m ! k` looks something up and
 `f !x = ...` takes a strict argument, and the difference is the space. GHC
 decides it that way and so does this: a `!` or a `~` with space in front of it
@@ -119,8 +128,8 @@ and `xs !! n = ...` declares the operator and neither name around it. Which one
 it is depends on what stands after the name, and an LR parser cannot hold both
 readings open long enough to find out, so the tokenizer looks one token ahead
 and decides, the same way it does for Odin. An operator behind the name means
-the name is not the one being declared, with three exceptions: `::` opens a
-signature, `=` and `|` open a body.
+the name is not the one being declared, and `::`, `∷`, `=` and `|` are what say
+otherwise: the first two open a signature and the others open a body.
 
 ## What the tree does not say
 
@@ -150,14 +159,9 @@ end, so a chain may carry on after those.
 
 ## What is left out
 
-**Quasi-quotes.** `[foo| ... |]` holds text in somebody else's language, and
-telling it apart from the list comprehension `[foo|x<-xs]` needs to know
-whether `QuasiQuotes` is on. A comprehension written without spaces is ordinary
-Haskell and a quasi-quote is not, so the comprehension wins.
-
-**The lettered and typed quotations.** `[e| |]`, `[t| |]`, `[d| |]`, `[p| |]`
-and `[|| ||]` have the same problem: `[t|t<-ts]` is a comprehension. The plain
-`[| ... |]`, which is the one most Template Haskell writes, is read.
+**A quasi quoter's body.** `[sql| ... |]` holds somebody else's language, so
+the whole run from the bracket to the `|]` arrives as one `QuasiQuote` token and
+nothing inside it is read. A grammar that reads SQL is a grammar for SQL.
 
 **The C preprocessor.** `#if`, `#else` and `#endif` lines are skipped the way
 comments are, which is right for a file that turns one feature on and wrong for

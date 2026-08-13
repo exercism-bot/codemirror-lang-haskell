@@ -1,6 +1,6 @@
 {
   "name": "@codincod/codemirror-lang-haskell",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Haskell language support for the CodeMirror code editor",
   "keywords": [
     "editor",
@@ -28,7 +28,7 @@
     "build-debug": "lezer-generator src/haskell.grammar --names -o src/parser.js && cm-buildhelper src/haskell.ts",
     "prepare": "npm run build",
     "test": "npm run build && node --test \"test/*.test.ts\"",
-    "corpus": "npm run build && node ../lezer-survey/src/cli.ts measure --group top",
+    "measure": "npm run build && node ../lezer-survey/src/cli.ts measure --group top",
     "fuzz": "npm run build && node ../lezer-survey/src/cli.ts fuzz",
     "gaps": "npm run build && node ../lezer-survey/src/cli.ts gaps --group top"
   },
