@@ -278,6 +278,7 @@ atomPlain {
   String |
   Char |
   NameQuote |
+  QuasiQuote |
   QuoteExpression |
   ParenExpression |
   ListExpression |
@@ -304,10 +305,19 @@ FieldBind { Variable (op<"="> expression)? }
 
 NameQuote { ("''" | "'") (Variable | Constructor | ParenExpression | ListExpression) }
 
-// Template Haskell's untyped quotation. The typed and the lettered forms are
-// left out: `[t|` and `[e|` cannot be told from a list comprehension over a
-// variable named `t` or `e` without knowing which extensions are on.
-QuoteExpression { "[|" expression? "|]" }
+// Template Haskell's quotation, which carries a letter saying what it holds:
+// an expression, a pattern, a type, or a run of declarations. `[||` is the
+// typed form, and it closes on three characters rather than two.
+//
+// The letter is also a variable name people use, so `[e| f x |]` and
+// `[e|e<-xs]` are written alike as far as a token rule can see. `tokens.ts`
+// decides which is which by reading ahead to the bracket that closes the run.
+QuoteExpression {
+  QuoteOpen expression? "|]" |
+  TypeQuoteOpen Type? "|]" |
+  DeclarationQuoteOpen block<declaration> "|]" |
+  TypedQuoteOpen expression? "||]"
+}
 
 ParenExpression { "(" tupleItems? ")" }
 
@@ -444,6 +454,14 @@ wildcard { @specialize[@name=Wildcard]<varid, "_"> }
   braceEnd
 }
 
+@external tokens quotations from "./tokens" {
+  QuasiQuote,
+  QuoteOpen,
+  TypeQuoteOpen,
+  DeclarationQuoteOpen,
+  TypedQuoteOpen
+}
+
 @external tokens qualifiers from "./tokens" { Qualifier, OperatorQualifier }
 
 @external tokens declNames from "./tokens" { DeclName }
@@ -508,12 +526,12 @@ wildcard { @specialize[@name=Wildcard]<varid, "_"> }
   "`"
   ";"[@export=semicolon]
 
-  "'" "''" "[|" "|]"[@export=quoteEnd]
+  "'" "''" "|]"[@export=quoteEnd] "||]"[@export=doubleQuoteEnd]
 
   @precedence { Char, "''", "'" }
 
   // `|]` closes a quotation, and no operator is spelled with a bracket in it.
-  @precedence { "|]", varsym }
+  @precedence { "||]", "|]", varsym }
 }
 
 @detectDelim

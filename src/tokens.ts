@@ -12,12 +12,18 @@ import {
   braceEnd,
   Qualifier,
   OperatorQualifier,
+  DeclarationQuoteOpen,
   DeclName,
+  QuasiQuote,
+  QuoteOpen,
+  TypeQuoteOpen,
+  TypedQuoteOpen,
   strictPrefix,
   closeParen,
   closeBracket,
   closeBrace,
   comma,
+  doubleQuoteEnd,
   _in,
   then,
   _else,
@@ -313,6 +319,8 @@ function closesBlock(input: InputStream, stack: Stack) {
     case Ch.Comma:
       return !stack.canShift(comma)
     case Ch.Pipe:
+      if (input.peek(1) == Ch.Pipe && input.peek(2) == Ch.BracketR)
+        return !stack.canShift(doubleQuoteEnd)
       return input.peek(1) == Ch.BracketR && !stack.canShift(quoteEnd)
   }
   if (!isIdentifierStart(input.next)) return false
@@ -420,6 +428,91 @@ export const trackLayout = new ContextTracker<Layout>({
     return context
   },
   hash: context => context.hash
+})
+
+// ── Quotations ────────────────────────────────────────────────────────────────
+
+// How far ahead the reading below goes before it gives up. The scan stops at
+// the first bracket that closes at the outer level, so it only runs long inside
+// a quotation that really is long, and a migration written as one SQL string is
+// the longest anybody writes.
+const maxQuotation = 65536
+
+// Which Template Haskell quotation each letter opens.
+const quoteOpeners: {[letter: string]: number} = {
+  d: DeclarationQuoteOpen,
+  e: QuoteOpen,
+  p: QuoteOpen,
+  t: TypeQuoteOpen
+}
+
+// `[e| f x |]` is a quotation and `[e|e<-xs]` is a list comprehension, and no
+// token rule can see the difference: GHC decides it by whether TemplateHaskell
+// is on, which is written in a pragma or in the file that builds the package.
+// The bracket that closes the run decides it here. A quotation ends on `|]` and
+// a comprehension on `]`, and brackets inside either are counted past.
+function closesOnBar(input: InputStream, offset: number) {
+  let depth = 0
+  for (let pos = offset; pos < offset + maxQuotation; pos++) {
+    const ch = input.peek(pos)
+    if (ch == Ch.EOF) return false
+    if (ch == Ch.BracketL) depth++
+    else if (ch == Ch.BracketR) {
+      if (depth) depth--
+      else return input.peek(pos - 1) == Ch.Pipe
+    }
+  }
+  return false
+}
+
+/// Everything written between a bracket and a bar. Template Haskell spells its
+/// quotations `[| |]`, `[e| |]`, `[p| |]`, `[t| |]`, `[d| |]` and `[|| ||]`,
+/// and each holds Haskell of a kind the letter names, so the parser is handed
+/// an opening token that says which. Anything else between the bracket and the
+/// bar is a quasi quoter's name, and what follows is that quoter's language
+/// rather than this one: SQL, HTML, C, R. There is nothing for a Haskell parser
+/// to do with it but read to the `|]` and hand the whole run over as one token.
+export const quotations = new ExternalTokenizer((input: InputStream, stack: Stack) => {
+  if (input.next != Ch.BracketL) return
+
+  if (input.peek(1) == Ch.Pipe) {
+    const typed = input.peek(2) == Ch.Pipe
+    const term = typed ? TypedQuoteOpen : QuoteOpen
+    if (stack.canShift(term)) input.acceptToken(term, typed ? 3 : 2)
+    return
+  }
+
+  let pos = 1,
+    letter = "",
+    qualified = false
+  for (;;) {
+    if (!isIdentifierStart(input.peek(pos))) return
+    letter = ""
+    while (isIdentifierChar(input.peek(pos))) letter += String.fromCharCode(input.peek(pos++))
+    if (input.peek(pos) != Ch.Dot) break
+    qualified = true
+    pos++
+  }
+  if (input.peek(pos) != Ch.Pipe || !closesOnBar(input, pos + 1)) return
+
+  const opener = qualified ? undefined : quoteOpeners[letter]
+  if (opener != null) {
+    if (stack.canShift(opener)) input.acceptToken(opener, pos + 1)
+    return
+  }
+
+  if (!stack.canShift(QuasiQuote)) return
+  let end = pos + 1
+  for (;;) {
+    const ch = input.peek(end)
+    if (ch == Ch.EOF) break
+    if (ch == Ch.Pipe && input.peek(end + 1) == Ch.BracketR) {
+      end += 2
+      break
+    }
+    end++
+  }
+  input.acceptToken(QuasiQuote, end)
 })
 
 // ── Names ─────────────────────────────────────────────────────────────────────

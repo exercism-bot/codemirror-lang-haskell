@@ -55,3 +55,24 @@ greet User{..} = name
 ==>
 
 Module(Bind(DeclName,Variable,Variable,"=",RecordExpression(Variable,RecordBraces("{",FieldBind(Variable,"=",Variable),",","..","}"))),Bind(DeclName,RecordExpression(Constructor,RecordBraces("{","..","}")),"=",Variable))
+
+# A quotation carries the letter that says what is inside it
+
+width = [t| Int64 |]
+shape = [| f x |]
+typed = [|| f x ||]
+decls = [d| f x = x |]
+
+==>
+
+Module(Bind(DeclName,"=",QuoteExpression(TypeQuoteOpen,Type(TypeConstructor),"|]")),Bind(DeclName,"=",QuoteExpression(QuoteOpen,ApplyExpression(Variable,Variable),"|]")),Bind(DeclName,"=",QuoteExpression(TypedQuoteOpen,ApplyExpression(Variable,Variable),"||]")),Bind(DeclName,"=",QuoteExpression(DeclarationQuoteOpen,Bind(DeclName,Variable,"=",Variable),"|]")))
+
+# A quasi quoter's body is somebody else's language
+
+query = [sql| SELECT a FROM t WHERE b = ? |]
+call = [C.exp| void { shutdown(); } |]
+comp = [e|e<-xs]
+
+==>
+
+Module(Bind(DeclName,"=",QuasiQuote),Bind(DeclName,"=",QuasiQuote),Bind(DeclName,"=",ListExpression("[",Variable,"|",Variable,"<-",Variable,"]")))
