@@ -141,8 +141,15 @@ FixityDeclaration {
 
 TypeSynonym {
   kw<"type"> (soft<"family"> | kw<"instance">)? Type (op<"="> Type)?
-  FunctionalDependencies? WhereBlock?
+  FunctionalDependencies? TypeEquations?
 }
+
+// A closed type family writes its equations under a `where`, and an equation is
+// two types with an equals sign between them. Nothing in that block is a
+// declaration, which is what the block under a `class` holds.
+TypeEquations[@name=WhereBlock] { kw<"where"> block<TypeEquation> }
+
+TypeEquation { Type (op<"="> Type)? }
 
 DataDeclaration {
   kw<"data"> (soft<"family"> | kw<"instance">)? Type
