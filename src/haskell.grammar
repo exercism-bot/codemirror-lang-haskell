@@ -123,9 +123,14 @@ declaration {
   Bind
 }
 
+// `qualified` stands on either side of the module name. GHC 8.10 added the
+// second spelling so that a list of imports lines up on the module names, and
+// much of the Haskell published since is written that way. The package name in
+// front of the module is `PackageImports`, which is how a file reaches past a
+// module of the same name in another package.
 ImportDeclaration {
-  kw<"import"> soft<"qualified">? ModuleName (soft<"as"> ModuleName)?
-  soft<"hiding">? ImportList?
+  kw<"import"> soft<"qualified">? String? ModuleName soft<"qualified">?
+  (soft<"as"> ModuleName)? soft<"hiding">? ImportList?
 }
 
 ImportList { "(" (exportItem ("," exportItem)*)? ","? ")" }

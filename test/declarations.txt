@@ -58,3 +58,20 @@ classify n
 
 Module(Bind(DeclName,Variable,GuardedEquation("|",OperatorExpression(Variable,Operator,Number),"=",String),GuardedEquation("|",Variable,"=",String)))
 
+
+# `qualified` may stand behind the module name
+
+import Arkham.Act.Cards qualified as Cards
+import Dhall qualified
+
+==>
+
+Module(ImportDeclaration(import,ModuleName(Qualifier),qualified,as,ModuleName),ImportDeclaration(import,ModuleName,qualified))
+
+# An import may name the package it comes from
+
+import qualified "zip-archive" Codec.Archive.Zip as Zip
+
+==>
+
+Module(ImportDeclaration(import,qualified,String,ModuleName(Qualifier),as,ModuleName))
