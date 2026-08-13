@@ -257,8 +257,17 @@ OperatorExpression { (chainOperand | delimitedBlock)? chainTail }
 // chain may go on after one. A lambda, a `let` and an `if` end wherever the
 // expression they are reading ends, which is the end of the chain as well.
 chainTail {
-  operator (openEnded | delimitedBlock chainTail? | chainOperand chainTail? | chainTail)?
+  operator
+  (openEnded | AppliedOpen | AppliedBlock chainTail? | delimitedBlock chainTail? |
+   chainOperand chainTail? | chainTail)?
 }
+
+// `BlockArguments`, which lets a `do` or a lambda stand as an argument with no
+// `$` in front of it. The block is the last argument either way, because it
+// reaches as far to the right as it can.
+AppliedOpen[@name=ApplyExpression] { atom atom* openEnded }
+
+AppliedBlock[@name=ApplyExpression] { atom atom* delimitedBlock }
 
 operand { atom | ApplyExpression }
 

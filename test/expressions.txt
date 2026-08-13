@@ -86,3 +86,14 @@ ao 0## = 42##
 ==>
 
 Module(TypeSignature(DeclName,"::",Type(TypeConstructor,"->",TypeConstructor)),Bind(DeclName,Number,"=",Number),Bind(DeclName,Number,"=",Number))
+
+# A block stands as an argument with no `$` in front of it
+
+run a = for_ a.controller \iid -> do
+  push iid
+lower = fst $ flip runBuilder mempty do
+  build TabArrow
+
+==>
+
+Module(Bind(DeclName,Variable,"=",OperatorExpression(ApplyExpression(Variable,Variable),Operator,ApplyExpression(Variable,LambdaExpression("\\",Variable,"->",DoExpression(do,ApplyExpression(Variable,Variable)))))),Bind(DeclName,"=",OperatorExpression(Variable,Operator,ApplyExpression(Variable,Variable,Variable,DoExpression(do,ApplyExpression(Variable,Constructor))))))
