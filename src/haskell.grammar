@@ -511,11 +511,14 @@ wildcard { @specialize[@name=Wildcard]<varid, "_"> }
 
   decimal { digit (digit | "_")* }
 
+  // The trailing `#` is MagicHash again. `1#` is an unboxed `Int#` and `1##`
+  // an unboxed `Word#`, and a file of them is what the code generator's tests
+  // are made of.
   Number {
-    "0" $[xX] $[0-9a-fA-F_]+ ("." $[0-9a-fA-F_]+)? ($[pP] $[+\-]? decimal)? |
-    "0" $[oO] $[0-7_]+ |
-    "0" $[bB] $[01_]+ |
-    decimal ("." decimal)? ($[eE] $[+\-]? decimal)?
+    ("0" $[xX] $[0-9a-fA-F_]+ ("." $[0-9a-fA-F_]+)? ($[pP] $[+\-]? decimal)? |
+     "0" $[oO] $[0-7_]+ |
+     "0" $[bB] $[01_]+ |
+     decimal ("." decimal)? ($[eE] $[+\-]? decimal)?) "#"? "#"?
   }
 
   escape { "\\" ![\n] }
