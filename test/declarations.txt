@@ -83,3 +83,21 @@ pattern FLASK_UNKNOWN, GEM_UNKNOWN :: GroupName ItemKind
 ==>
 
 Module(PatternSynonym(pattern,Constructor,",",Constructor,"::",Type(TypeConstructor,TypeConstructor)))
+
+# A closed type family holds equations rather than declarations
+
+type family Elem c where
+  Elem [e] = e
+  Elem (Maybe e) = e
+
+==>
+
+Module(TypeSynonym(type,family,Type(TypeConstructor,TypeVariable),WhereBlock(where,TypeEquation(Type(TypeConstructor,ListType("[",Type(TypeVariable),"]")),"=",Type(TypeVariable)),TypeEquation(Type(TypeConstructor,ParenType("(",Type(TypeConstructor,TypeVariable),")")),"=",Type(TypeVariable)))))
+
+# A foreign import names its calling convention in capitals
+
+foreign import WINDOWS_CCONV safe "midiInOpen" midiInOpen :: Ptr HMIDIIN -> IO MMRESULT
+
+==>
+
+Module(ForeignDeclaration(foreign,import,Constructor,Variable,String,Variable,"::",Type(TypeConstructor,TypeConstructor,"->",TypeConstructor,TypeConstructor)))

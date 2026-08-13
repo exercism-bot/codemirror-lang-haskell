@@ -76,3 +76,13 @@ comp = [e|e<-xs]
 ==>
 
 Module(Bind(DeclName,"=",QuasiQuote),Bind(DeclName,"=",QuasiQuote),Bind(DeclName,"=",ListExpression("[",Variable,"|",Variable,"<-",Variable,"]")))
+
+# An unboxed literal keeps its hash
+
+aa :: Int# -> Int#
+aa 1# = 42#
+ao 0## = 42##
+
+==>
+
+Module(TypeSignature(DeclName,"::",Type(TypeConstructor,"->",TypeConstructor)),Bind(DeclName,Number,"=",Number),Bind(DeclName,Number,"=",Number))
