@@ -187,8 +187,12 @@ PatternSynonym {
   soft<"pattern"> expressionInner (op<"="> | op<"<-">) expression WhereBlock?
 }
 
+// The calling convention is `ccall`, `stdcall` or whatever the C preprocessor
+// left behind: `WINDOWS_CCONV` is a macro the Win32 packages define, and it
+// stands where a lowercase word would.
 ForeignDeclaration {
-  kw<"foreign"> (kw<"import"> | soft<"export">) (Variable | String)* cop<"::"> Type
+  kw<"foreign"> (kw<"import"> | soft<"export">)
+  (Constructor | Variable | String)* cop<"::"> Type
 }
 
 DefaultDeclaration { kw<"default"> (DefaultSignature | ParenType) }
