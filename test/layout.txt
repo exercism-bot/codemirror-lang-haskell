@@ -61,3 +61,13 @@ run = do
 
 Module(Bind(DeclName,"=",DoExpression(do,CaseExpression(case,Variable,of,CaseAlternative(Constructor,"->",DoExpression(do,Variable,Variable)),CaseAlternative(Constructor,"->",Variable)),Variable)))
 
+
+# A written semicolon may stand where there is nothing to separate
+
+load = do { ; a <- one
+          ; b <- two
+          ; return (a, b) }
+
+==>
+
+Module(Bind(DeclName,"=",DoExpression(do,";",BindStatement(Variable,"<-",Variable),";",BindStatement(Variable,"<-",Variable),";",ApplyExpression(Variable,ParenExpression("(",Variable,",",Variable,")")))))

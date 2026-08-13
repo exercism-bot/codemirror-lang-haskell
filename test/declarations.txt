@@ -101,3 +101,12 @@ foreign import WINDOWS_CCONV safe "midiInOpen" midiInOpen :: Ptr HMIDIIN -> IO M
 ==>
 
 Module(ForeignDeclaration(foreign,import,Constructor,Variable,String,Variable,"::",Type(TypeConstructor,TypeConstructor,"->",TypeConstructor,TypeConstructor)))
+
+# A binding carries its own signature
+
+sizes = let i :: Int = fromIntegral n
+        in i
+
+==>
+
+Module(Bind(DeclName,"=",LetExpression(let,TypeSignature(DeclName,"::",Type(TypeConstructor),"=",ApplyExpression(Variable,Variable)),in,Variable)))
