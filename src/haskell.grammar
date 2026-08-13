@@ -501,11 +501,11 @@ wildcard { @specialize[@name=Wildcard]<varid, "_"> }
 }
 
 @external tokens quotations from "./tokens" {
+  DeclarationQuoteOpen,
   QuasiQuote,
   QuoteOpen,
-  TypeQuoteOpen,
-  DeclarationQuoteOpen,
-  TypedQuoteOpen
+  TypedQuoteOpen,
+  TypeQuoteOpen
 }
 
 @external tokens qualifiers from "./tokens" { Qualifier, OperatorQualifier }

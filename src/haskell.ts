@@ -69,7 +69,7 @@ export const haskellLanguage = LRLanguage.define({
         DocComment: t.docComment,
         Pragma: t.meta,
         QuasiQuote: t.special(t.string),
-        "QuoteOpen TypeQuoteOpen DeclarationQuoteOpen TypedQuoteOpen |] ||]": t.meta,
+        "DeclarationQuoteOpen QuoteOpen TypedQuoteOpen TypeQuoteOpen |] ||]": t.meta,
         Qualifier: t.namespace,
         OperatorQualifier: t.namespace,
         ModuleName: t.namespace,
