@@ -78,11 +78,20 @@
 // The braces and semicolons the report inserts. `blockOpen`, `blockSep` and
 // `blockEnd` carry no text: they stand where the indentation put them.
 // `braceOpen` and `braceEnd` are the ones somebody wrote by hand.
-blockStart { blockOpen | braceOpen }
+//
+// The two are written as separate rules because a semicolon somebody wrote may
+// stand where there is nothing to separate. The older GHC sources put one at
+// the head of every line in a `do`, so the first line reads like the ones under
+// it, and a block laid out that way opens on a semicolon. The list is written
+// backwards to say that without also saying that an empty block is empty in
+// several ways, which is a reading the parser would have to keep open at every
+// line of every file.
+block<content> {
+  blockOpen (content ((blockSep | ";") content)*)? ";"* blockEnd |
+  braceOpen braceItems<content>? braceEnd
+}
 
-blockFinish { blockEnd | braceEnd }
-
-block<content> { blockStart (content ((blockSep | ";") content)*)? ";"* blockFinish }
+braceItems<content> { ";" braceItems<content>? | content (";" braceItems<content>?)? }
 
 // ── The module ────────────────────────────────────────────────────────────────
 
