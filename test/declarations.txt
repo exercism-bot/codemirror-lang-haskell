@@ -110,3 +110,19 @@ sizes = let i :: Int = fromIntegral n
 ==>
 
 Module(Bind(DeclName,"=",LetExpression(let,TypeSignature(DeclName,"::",Type(TypeConstructor),"=",ApplyExpression(Variable,Variable)),in,Variable)))
+
+# UnicodeSyntax spells five operators as their symbols
+
+data B ty where
+  Epsilon ∷ B ty
+
+id2 ∷ ∀ a . Show a ⇒ a → a
+id2 x = x
+
+run = do
+  y ← act
+  pure y
+
+==>
+
+Module(DataDeclaration(data,Type(TypeConstructor,TypeVariable),where,GadtSignature(Constructor,"::",Type(TypeConstructor,TypeVariable))),TypeSignature(DeclName,"::",Type(forall,TypeVariable,TypeOperator,TypeConstructor,TypeVariable,"=>",TypeVariable,"->",TypeVariable)),Bind(DeclName,Variable,"=",Variable),Bind(DeclName,"=",DoExpression(do,BindStatement(Variable,"<-",Variable),ApplyExpression(Variable,Variable))))

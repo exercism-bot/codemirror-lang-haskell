@@ -192,8 +192,8 @@ StandaloneDeriving {
 // One signature names as many synonyms as a type signature does, and the
 // bodies are written one at a time.
 PatternSynonym {
-  soft<"pattern"> expressionInner ("," expressionInner)* cop<"::"> Type |
-  soft<"pattern"> expressionInner (op<"="> | op<"<-">) expression WhereBlock?
+  soft<"pattern"> expressionInner ("," expressionInner)* hasType Type |
+  soft<"pattern"> expressionInner (op<"="> | fromArrow) expression WhereBlock?
 }
 
 // The calling convention is `ccall`, `stdcall` or whatever the C preprocessor
@@ -201,23 +201,23 @@ PatternSynonym {
 // stands where a lowercase word would.
 ForeignDeclaration {
   kw<"foreign"> (kw<"import"> | soft<"export">)
-  (Constructor | Variable | String)* cop<"::"> Type
+  (Constructor | Variable | String)* hasType Type
 }
 
 DefaultDeclaration { kw<"default"> (DefaultSignature | ParenType) }
 
-DefaultSignature[@name=TypeSignature] { DeclName cop<"::"> Type }
+DefaultSignature[@name=TypeSignature] { DeclName hasType Type }
 
 // A binding may carry its own signature: `let i :: Int = fromIntegral n` says
 // what `i` is and what it holds in one line, which is what a pattern signature
 // is for.
-TypeSignature { signatureName ("," signatureName)* cop<"::"> Type rhs? }
+TypeSignature { signatureName ("," signatureName)* hasType Type rhs? }
 
 signatureName { DeclName | ParenExpression }
 
 // A GADT block writes its constructors as signatures, which is the one place a
 // constructor name stands where a declaration's name usually does.
-GadtSignature { gadtName ("," gadtName)* cop<"::"> Type }
+GadtSignature { gadtName ("," gadtName)* hasType Type }
 
 gadtName { DeclName | Constructor | ParenExpression }
 
@@ -241,16 +241,16 @@ GuardedEquation<arrow> { op<"|"> guard ("," guard)* arrow expression }
 // The guards of a multi-way `if` reach as far as they can, the way the
 // alternatives of a `case` do.
 MultiWayGuard[@name=GuardedEquation] {
-  !multiway op<"|"> guard ("," guard)* op<"->"> expression
+  !multiway op<"|"> guard ("," guard)* toArrow expression
 }
 
-guard { LetStatement | expressionInner (op<"<-"> expression)? }
+guard { LetStatement | expressionInner (fromArrow expression)? }
 
 // ── Expressions ───────────────────────────────────────────────────────────────
 
 expression { Annotated | expressionInner }
 
-Annotated { expressionInner !annotate cop<"::"> Type }
+Annotated { expressionInner !annotate hasType Type }
 
 expressionInner { operand | OperatorExpression | blockExpression }
 
@@ -357,7 +357,7 @@ ParenExpression { "(" tupleItems? ")" }
 // `(f -> Just x)` is a pattern that runs `f` before matching what comes back.
 tupleItems { tupleItem ("," tupleItem?)* | ("," tupleItem?)+ }
 
-tupleItem { expression (op<"->"> expression)? }
+tupleItem { expression (toArrow expression)? }
 
 ParenOperator { "(" operator ")" }
 
@@ -369,17 +369,17 @@ listContent {
   expression op<"|"> qualifier ("," qualifier)*
 }
 
-qualifier { LetStatement | expression (op<"<-"> expression)? }
+qualifier { LetStatement | expression (fromArrow expression)? }
 
 LambdaExpression {
-  op<"\\"> (atom+ op<"->"> expression | kw<"case"> block<CaseAlternative>)
+  op<"\\"> (atom+ toArrow expression | kw<"case"> block<CaseAlternative>)
 }
 
 LetExpression { kw<"let"> block<declaration> kw<"in"> expression }
 
 // An arrow, from the extension nobody turns on and two files in every corpus
 // use anyway.
-ProcExpression { soft<"proc"> atom+ op<"->"> expression }
+ProcExpression { soft<"proc"> atom+ toArrow expression }
 
 LetStatement { kw<"let"> block<declaration> }
 
@@ -391,13 +391,13 @@ IfExpression {
 
 CaseExpression { kw<"case"> expression kw<"of"> block<CaseAlternative> }
 
-CaseAlternative { expressionInner equation<op<"->">> }
+CaseAlternative { expressionInner equation<toArrow> }
 
 DoExpression { (kw<"do"> | soft<"mdo">) block<statement> }
 
 statement { LetStatement | BindStatement | expression }
 
-BindStatement { expression op<"<-"> expression }
+BindStatement { expression fromArrow expression }
 
 operator { Operator | ConstructorOperator | BacktickOperator }
 
@@ -423,14 +423,14 @@ typeElement {
   TypeConstructor |
   TypeVariable |
   typeOperator |
-  kw<"forall"> |
+  forallKeyword |
   "'" |
   strictPrefix |
   wildcard |
   op<"@"> |
-  !annotate op<"->"> |
-  !annotate op<"=>"> |
-  !annotate cop<"::"> |
+  !annotate toArrow |
+  !annotate contextArrow |
+  !annotate hasType |
   Number |
   String |
   ParenType |
@@ -446,7 +446,7 @@ ListType { "[" (Type ("," Type)*)? "]" }
 
 RecordFields { "{" (FieldDeclaration ("," FieldDeclaration)*)? "}" }
 
-FieldDeclaration { fieldName ("," fieldName)* cop<"::"> Type }
+FieldDeclaration { fieldName ("," fieldName)* hasType Type }
 
 fieldName { DeclName | Variable }
 
@@ -459,6 +459,20 @@ TypeOperator { OperatorQualifier? varsym }
 TypeConstructorOperator { OperatorQualifier? consym }
 
 // ── Tokens ────────────────────────────────────────────────────────────────────
+
+// GHC's `UnicodeSyntax` lets a file write five of Haskell's operators as the
+// symbol each is read aloud as. Every spelling is specialized to the same node,
+// so the tree says `::` whichever character stands in the file, and everything
+// that reads the tree is spared the question.
+toArrow { op<"->"> | @specialize[@name="->"]<varsym, "\u{2192}"> }
+
+fromArrow { op<"<-"> | @specialize[@name="<-"]<varsym, "\u{2190}"> }
+
+contextArrow { op<"=>"> | @specialize[@name="=>"]<varsym, "\u{21d2}"> }
+
+hasType { cop<"::"> | @specialize[@name="::"]<varsym, "\u{2237}"> }
+
+forallKeyword { kw<"forall"> | @specialize[@name=forall]<varsym, "\u{2200}"> }
 
 kw<term> { @specialize[@name={term}]<varid, term> }
 

@@ -81,6 +81,7 @@ const enum Ch {
   Tilde = 126,
   Latin1 = 161,
   ArrowsFrom = 0x2190,
+  Colons = 0x2237,
   OperatorsTo = 0x22ff,
   LettersAgain = 0x2460
 }
@@ -622,7 +623,10 @@ export const declNames = new ExternalTokenizer((input: InputStream, stack: Stack
   } else if (isSymbol(next)) {
     const second = input.peek(scan + 1),
       third = input.peek(scan + 2)
-    const signature = next == Ch.Colon && second == Ch.Colon && !isSymbol(third)
+    // `∷` is what `UnicodeSyntax` writes where the rest of Haskell writes `::`.
+    const signature =
+      (next == Ch.Colon && second == Ch.Colon && !isSymbol(third)) ||
+      (next == Ch.Colons && !isSymbol(second))
     const body = (next == Ch.Equals || next == Ch.Pipe) && !isSymbol(second)
     if (!signature && !body) return
   }
