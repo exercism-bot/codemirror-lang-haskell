@@ -46,3 +46,12 @@ step !acc x@(a, b) = acc + a + b
 
 Module(Bind(DeclName,StrictPattern(Variable),AsPattern(Variable,"@",ParenExpression("(",Variable,",",Variable,")")),"=",OperatorExpression(Variable,Operator,Variable,Operator,Variable)))
 
+
+# A record wildcard stands among the fields somebody named
+
+setUser v u = u {username = v, ..}
+greet User{..} = name
+
+==>
+
+Module(Bind(DeclName,Variable,Variable,"=",RecordExpression(Variable,RecordBraces("{",FieldBind(Variable,"=",Variable),",","..","}"))),Bind(DeclName,RecordExpression(Constructor,RecordBraces("{","..","}")),"=",Variable))

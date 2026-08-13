@@ -291,7 +291,12 @@ StrictPattern { strictPrefix atomPlain }
 
 AsPattern { atomBase op<"@"> atom }
 
-RecordBraces { "{" (FieldBind ("," FieldBind)*)? op<"..">? "}" }
+RecordBraces { "{" (recordItem ("," recordItem)*)? "}" }
+
+// `RecordWildCards` writes `..` for every field nobody named. It stands last in
+// what people write, and the grammar lets it stand anywhere, because a rule
+// that insists on the position buys a highlighter nothing.
+recordItem { FieldBind | op<".."> }
 
 FieldBind { Variable (op<"="> expression)? }
 
