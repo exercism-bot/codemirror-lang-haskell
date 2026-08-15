@@ -1,6 +1,6 @@
 {
   "name": "@codincod/codemirror-lang-haskell",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Haskell language support for the CodeMirror code editor",
   "keywords": [
     "editor",
