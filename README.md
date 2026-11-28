@@ -1,4 +1,26 @@
-# @codincod/codemirror-lang-haskell
+# @exercism/codemirror-lang-haskell
+
+This is Exercism's fork of
+[@codincod/codemirror-lang-haskell](https://codeberg.org/reeven/codemirror-lang-haskell),
+written by CodinCod. Exercism uses it in the Haskell editor on
+[exercism.org](https://exercism.org). Our changes live on the `exercism` branch,
+and `master` follows upstream.
+
+The fork adds three things:
+
+- The name an application calls sits in a `Callee` node, so `map` in `map show xs`
+  is highlighted as a function.
+- Completion offers the names declared in the file that are in scope at the
+  cursor. That covers top-level functions, types, constructors, record fields,
+  class methods and import aliases, and also parameters, pattern variables, and
+  the bindings of `where`, `let`, `do`, `case`, lambdas, guards and list
+  comprehensions.
+- Completion offers snippets for functions, guards, `case`, `if`, `let`,
+  `where`, `do`, lambdas, list comprehensions, `data`, `newtype`, `type`,
+  `class`, `instance`, imports and the module header. It offers nothing inside
+  strings and comments.
+
+The rest of this README is upstream's.
 
 This package implements Haskell language support for the
 [CodeMirror](https://codemirror.net/) code editor, using a
@@ -19,7 +41,7 @@ This code is released under an
 
 ```javascript
 import {EditorView, basicSetup} from "codemirror"
-import {haskell} from "@codincod/codemirror-lang-haskell"
+import {haskell} from "@exercism/codemirror-lang-haskell"
 
 const view = new EditorView({
   parent: document.body,

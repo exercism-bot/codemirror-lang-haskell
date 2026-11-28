@@ -9,7 +9,7 @@ import assert from "node:assert"
 import {haskell, haskellLanguage} from "../dist/index.js"
 import {highlightTree, tagHighlighter, tags as t} from "@lezer/highlight"
 import {EditorState} from "@codemirror/state"
-import {getIndentation, foldable} from "@codemirror/language"
+import {getIndentation, foldable, ensureSyntaxTree} from "@codemirror/language"
 
 const probe = tagHighlighter([
   {tag: t.moduleKeyword, class: "moduleKeyword"},
@@ -112,8 +112,17 @@ test("operators are tagged by what they do", () => {
   has("f = a `div` b", "div", "operator")
 })
 
-function indentAt(code: string, pos: number) {
+// A new state parses for a few milliseconds and then stops, which on a busy
+// machine leaves the tree unfinished. This finishes the parse, and the empty
+// transaction hands the finished tree to the state.
+function parsedState(code: string) {
   const state = EditorState.create({doc: code, extensions: [haskell()]})
+  ensureSyntaxTree(state, code.length, 5000)
+  return state.update({}).state
+}
+
+function indentAt(code: string, pos: number) {
+  const state = parsedState(code)
   return getIndentation(state, pos)
 }
 
@@ -134,7 +143,7 @@ test("a where block indents to its own declarations", () => {
 
 test("a block folds", () => {
   const code = "main = do\n  run\n  stop\n"
-  const state = EditorState.create({doc: code, extensions: [haskell()]})
+  const state = parsedState(code)
   const range = foldable(state, 0, code.indexOf("\n"))
   assert.ok(range, "the body of a do block should be foldable")
 })

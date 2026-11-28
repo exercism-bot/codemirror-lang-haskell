@@ -1,6 +1,6 @@
 {
-  "name": "@codincod/codemirror-lang-haskell",
-  "version": "0.3.0",
+  "name": "@exercism/codemirror-lang-haskell",
+  "version": "0.3.0-exercism.1",
   "description": "Haskell language support for the CodeMirror code editor",
   "keywords": [
     "editor",
@@ -34,20 +34,23 @@
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.0.0",
-    "@codemirror/language": "^6.0.0",
+    "@codemirror/language": "^6.10.1",
     "@codemirror/state": "^6.7.1",
     "@lezer/common": "^1.0.0",
-    "@lezer/highlight": "^1.0.0",
-    "@lezer/lr": "^1.0.0"
+    "@lezer/highlight": "^1.2.0",
+    "@lezer/lr": "^1.4.0"
   },
   "devDependencies": {
     "@codemirror/buildhelper": "^1.0.2",
     "@lezer/generator": "^1.7.0",
     "typescript": "^5.6.0"
   },
-  "homepage": "https://codincod.com/",
+  "homepage": "https://github.com/exercism/codemirror-lang-haskell",
   "repository": {
     "type": "git",
-    "url": "https://codeberg.org/reeven/codemirror-lang-haskell"
+    "url": "https://github.com/exercism/codemirror-lang-haskell"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

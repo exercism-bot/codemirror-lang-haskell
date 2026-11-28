@@ -8,6 +8,7 @@ import {
 } from "@codemirror/language"
 import {styleTags, tags as t} from "@lezer/highlight"
 import {completeFromList, CompletionSource} from "@codemirror/autocomplete"
+import {localCompletionSource, outsideLiterals, snippets} from "./complete.js"
 import {SyntaxNode} from "@lezer/common"
 import {EditorState} from "@codemirror/state"
 
@@ -144,21 +145,25 @@ const constructors = [
   "True", "False", "Nothing", "Just", "Left", "Right", "LT", "EQ", "GT"
 ].map(label => ({label, type: "constant"}))
 
-/// Autocompletion for Haskell's keywords and for the names the Prelude puts in
-/// scope whether a file imports anything or not.
-export const haskellCompletion: CompletionSource = completeFromList([
+/// Autocompletion for Haskell's keywords, the snippets, and the names the
+/// Prelude puts in scope whether a file imports anything or not. It offers
+/// nothing inside strings and comments.
+export const haskellCompletion: CompletionSource = outsideLiterals(completeFromList([
+  ...snippets,
   ...keywords,
   ...preludeValues,
   ...preludeTypes,
   ...constructors
-])
+]))
 
-/// Haskell language support, with completion for keywords and Prelude names.
+/// Haskell language support, with completion for keywords, snippets, Prelude
+/// names and the names declared in the file.
 export function haskell() {
   return new LanguageSupport(haskellLanguage, [
     indentHaskell,
-    haskellLanguage.data.of({autocomplete: haskellCompletion})
+    haskellLanguage.data.of({autocomplete: haskellCompletion}),
+    haskellLanguage.data.of({autocomplete: localCompletionSource})
   ])
 }
 
-export {parser}
+export {parser, localCompletionSource, snippets}
