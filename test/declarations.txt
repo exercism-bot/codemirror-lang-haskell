@@ -46,7 +46,7 @@ xs !! n = index xs n
 
 ==>
 
-Module(Bind(OperatorExpression(Variable,Operator,Variable),"=",ApplyExpression(Variable,Variable,Variable)))
+Module(Bind(OperatorExpression(Variable,Operator,Variable),"=",ApplyExpression(Callee(Variable),Variable,Variable)))
 
 # Guards stand between the name and the body
 
@@ -109,7 +109,7 @@ sizes = let i :: Int = fromIntegral n
 
 ==>
 
-Module(Bind(DeclName,"=",LetExpression(let,TypeSignature(DeclName,"::",Type(TypeConstructor),"=",ApplyExpression(Variable,Variable)),in,Variable)))
+Module(Bind(DeclName,"=",LetExpression(let,TypeSignature(DeclName,"::",Type(TypeConstructor),"=",ApplyExpression(Callee(Variable),Variable)),in,Variable)))
 
 # UnicodeSyntax spells five operators as their symbols
 
@@ -125,4 +125,4 @@ run = do
 
 ==>
 
-Module(DataDeclaration(data,Type(TypeConstructor,TypeVariable),where,GadtSignature(Constructor,"::",Type(TypeConstructor,TypeVariable))),TypeSignature(DeclName,"::",Type(forall,TypeVariable,TypeOperator,TypeConstructor,TypeVariable,"=>",TypeVariable,"->",TypeVariable)),Bind(DeclName,Variable,"=",Variable),Bind(DeclName,"=",DoExpression(do,BindStatement(Variable,"<-",Variable),ApplyExpression(Variable,Variable))))
+Module(DataDeclaration(data,Type(TypeConstructor,TypeVariable),where,GadtSignature(Constructor,"::",Type(TypeConstructor,TypeVariable))),TypeSignature(DeclName,"::",Type(forall,TypeVariable,TypeOperator,TypeConstructor,TypeVariable,"=>",TypeVariable,"->",TypeVariable)),Bind(DeclName,Variable,"=",Variable),Bind(DeclName,"=",DoExpression(do,BindStatement(Variable,"<-",Variable),ApplyExpression(Callee(Variable),Variable))))

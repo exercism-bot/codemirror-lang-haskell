@@ -12,7 +12,7 @@ halves = map (/ 2) . filter (> 0)
 
 ==>
 
-Module(Bind(DeclName,"=",OperatorExpression(ApplyExpression(Variable,ParenExpression("(",OperatorExpression(Operator,Number),")")),Operator,ApplyExpression(Variable,ParenExpression("(",OperatorExpression(Operator,Number),")")))))
+Module(Bind(DeclName,"=",OperatorExpression(ApplyExpression(Callee(Variable),ParenExpression("(",OperatorExpression(Operator,Number),")")),Operator,ApplyExpression(Callee(Variable),ParenExpression("(",OperatorExpression(Operator,Number),")")))))
 
 # A lambda, a `let` and an `if` reach as far right as they can
 
@@ -36,7 +36,7 @@ lookupIt = M.lookup 1 Data.Map.empty
 
 ==>
 
-Module(Bind(DeclName,"=",ApplyExpression(Variable(Qualifier),Number,Variable(Qualifier))))
+Module(Bind(DeclName,"=",ApplyExpression(Callee(Variable(Qualifier)),Number,Variable(Qualifier))))
 
 # A pattern marks what is strict, lazy or named
 
@@ -65,7 +65,7 @@ decls = [d| f x = x |]
 
 ==>
 
-Module(Bind(DeclName,"=",QuoteExpression(TypeQuoteOpen,Type(TypeConstructor),"|]")),Bind(DeclName,"=",QuoteExpression(QuoteOpen,ApplyExpression(Variable,Variable),"|]")),Bind(DeclName,"=",QuoteExpression(TypedQuoteOpen,ApplyExpression(Variable,Variable),"||]")),Bind(DeclName,"=",QuoteExpression(DeclarationQuoteOpen,Bind(DeclName,Variable,"=",Variable),"|]")))
+Module(Bind(DeclName,"=",QuoteExpression(TypeQuoteOpen,Type(TypeConstructor),"|]")),Bind(DeclName,"=",QuoteExpression(QuoteOpen,ApplyExpression(Callee(Variable),Variable),"|]")),Bind(DeclName,"=",QuoteExpression(TypedQuoteOpen,ApplyExpression(Callee(Variable),Variable),"||]")),Bind(DeclName,"=",QuoteExpression(DeclarationQuoteOpen,Bind(DeclName,Variable,"=",Variable),"|]")))
 
 # A quasi quoter's body is somebody else's language
 
@@ -96,4 +96,4 @@ lower = fst $ flip runBuilder mempty do
 
 ==>
 
-Module(Bind(DeclName,Variable,"=",OperatorExpression(ApplyExpression(Variable,Variable),Operator,ApplyExpression(Variable,LambdaExpression("\\",Variable,"->",DoExpression(do,ApplyExpression(Variable,Variable)))))),Bind(DeclName,"=",OperatorExpression(Variable,Operator,ApplyExpression(Variable,Variable,Variable,DoExpression(do,ApplyExpression(Variable,Constructor))))))
+Module(Bind(DeclName,Variable,"=",OperatorExpression(ApplyExpression(Callee(Variable),Variable),Operator,ApplyExpression(Callee(Variable),LambdaExpression("\\",Variable,"->",DoExpression(do,ApplyExpression(Callee(Variable),Variable)))))),Bind(DeclName,"=",OperatorExpression(Variable,Operator,ApplyExpression(Callee(Variable),Variable,Variable,DoExpression(do,ApplyExpression(Callee(Variable),Constructor))))))

@@ -277,9 +277,9 @@ chainTail {
 // `BlockArguments`, which lets a `do` or a lambda stand as an argument with no
 // `$` in front of it. The block is the last argument either way, because it
 // reaches as far to the right as it can.
-AppliedOpen[@name=ApplyExpression] { atom atom* openEnded }
+AppliedOpen[@name=ApplyExpression] { head atom* openEnded }
 
-AppliedBlock[@name=ApplyExpression] { atom atom* delimitedBlock }
+AppliedBlock[@name=ApplyExpression] { head atom* delimitedBlock }
 
 operand { atom | ApplyExpression }
 
@@ -288,9 +288,18 @@ operand { atom | ApplyExpression }
 // in, so it is written down as its own rule rather than as an operand.
 chainOperand { atom | Application }
 
-ApplyExpression { atom (atom+ blockExpression? | blockExpression) }
+ApplyExpression { head (atom+ blockExpression? | blockExpression) }
 
-Application[@name=ApplyExpression] { atom atom+ }
+Application[@name=ApplyExpression] { head atom+ }
+
+// The function an application calls. When it is a plain name, the name sits in
+// a `Callee` so the highlighter can colour it as a function. Every other kind of
+// head (a constructor, a bracket, a record) is an ordinary atom.
+head { Callee | headOther }
+
+Callee { Variable }
+
+headOther { atomOther | StrictPattern | AsPattern }
 
 blockExpression { openEnded | delimitedBlock }
 
@@ -302,8 +311,9 @@ atom { atomBase | AsPattern }
 
 atomBase { atomPlain | StrictPattern }
 
-atomPlain {
-  Variable |
+atomPlain { Variable | atomOther }
+
+atomOther {
   Constructor |
   wildcard |
   Number |

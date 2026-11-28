@@ -79,6 +79,7 @@ export const haskellLanguage = LRLanguage.define({
         "FieldDeclaration/DeclName": t.definition(t.propertyName),
         "GadtSignature/Constructor": t.definition(t.className),
         "FieldBind/Variable": t.propertyName,
+        "Callee/Variable": t.function(t.variableName),
         Variable: t.variableName,
         Constructor: t.className,
         TypeConstructor: t.typeName,

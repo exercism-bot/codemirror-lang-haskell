@@ -29,6 +29,7 @@ const probe = tagHighlighter([
   {tag: t.definition(t.propertyName), class: "propertyDefinition"},
   {tag: t.definition(t.className), class: "constructorDefinition"},
   {tag: t.definition(t.variableName), class: "definition"},
+  {tag: t.function(t.variableName), class: "functionName"},
   {tag: t.className, class: "className"},
   {tag: t.typeName, class: "typeName"},
   {tag: t.propertyName, class: "propertyName"},
@@ -91,6 +92,13 @@ test("a name is tagged by what is being said about it", () => {
   has("f :: Maybe a\nf = Nothing", "a", "typeName")
   has("f = P { width = 1 }", "width", "propertyName")
   has("f x = x", "x", "variableName")
+})
+
+test("the name an application calls is tagged as a function", () => {
+  has("f = map show xs", "map", "functionName")
+  has("f = map show xs", "show", "variableName")
+  has("f = M.lookup k m", "lookup", "functionName")
+  has("f = Just x", "Just", "className")
 })
 
 test("operators are tagged by what they do", () => {

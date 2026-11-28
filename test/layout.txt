@@ -8,7 +8,7 @@ other = 1
 
 ==>
 
-Module(Bind(DeclName,"=",DoExpression(do,ApplyExpression(Variable,String),ApplyExpression(Variable,String))),Bind(DeclName,"=",Number))
+Module(Bind(DeclName,"=",DoExpression(do,ApplyExpression(Callee(Variable),String),ApplyExpression(Callee(Variable),String))),Bind(DeclName,"=",Number))
 
 # A block closes in front of the token that would fail
 
@@ -24,7 +24,7 @@ main = do { putStrLn "one"; putStrLn "two" }
 
 ==>
 
-Module(Bind(DeclName,"=",DoExpression(do,ApplyExpression(Variable,String),";",ApplyExpression(Variable,String))))
+Module(Bind(DeclName,"=",DoExpression(do,ApplyExpression(Callee(Variable),String),";",ApplyExpression(Callee(Variable),String))))
 
 # A `where` under the alternatives of a `case` belongs to the declaration
 
@@ -35,7 +35,7 @@ describe x = case x of
 
 ==>
 
-Module(Bind(DeclName,Variable,"=",CaseExpression(case,Variable,of,CaseAlternative(Constructor,"->",Variable),CaseAlternative(ApplyExpression(Constructor,Variable),"->",ApplyExpression(Variable,Variable))),WhereBlock(where,Bind(DeclName,"=",String))))
+Module(Bind(DeclName,Variable,"=",CaseExpression(case,Variable,of,CaseAlternative(Constructor,"->",Variable),CaseAlternative(ApplyExpression(Constructor,Variable),"->",ApplyExpression(Callee(Variable),Variable))),WhereBlock(where,Bind(DeclName,"=",String))))
 
 # A block that opens no further right than the one around it is empty
 
@@ -70,4 +70,4 @@ load = do { ; a <- one
 
 ==>
 
-Module(Bind(DeclName,"=",DoExpression(do,";",BindStatement(Variable,"<-",Variable),";",BindStatement(Variable,"<-",Variable),";",ApplyExpression(Variable,ParenExpression("(",Variable,",",Variable,")")))))
+Module(Bind(DeclName,"=",DoExpression(do,";",BindStatement(Variable,"<-",Variable),";",BindStatement(Variable,"<-",Variable),";",ApplyExpression(Callee(Variable),ParenExpression("(",Variable,",",Variable,")")))))
