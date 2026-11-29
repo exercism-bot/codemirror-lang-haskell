@@ -3,13 +3,12 @@
 This is Exercism's fork of
 [@codincod/codemirror-lang-haskell](https://codeberg.org/reeven/codemirror-lang-haskell),
 written by CodinCod. Exercism uses it in the Haskell editor on
-[exercism.org](https://exercism.org). Our changes live on the `exercism` branch,
-and `master` follows upstream.
+[exercism.org](https://exercism.org). Our changes are on the `main` branch.
 
 The fork adds three things:
 
-- The name an application calls sits in a `Callee` node, so `map` in `map show xs`
-  is highlighted as a function.
+- The parser puts the name of the function being called into a `Callee` node,
+  so `map` in `map show xs` is highlighted as a function.
 - Completion offers the names declared in the file that are in scope at the
   cursor. That covers top-level functions, types, constructors, record fields,
   class methods and import aliases, and also parameters, pattern variables, and
